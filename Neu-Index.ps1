@@ -2,13 +2,14 @@
     Erzeugt in jedem Ordner eine index.html wie die Apache-Verzeichnisansicht (Name, Datum, Größe),
     für GitHub Pages. Bilder bekommen eine kleine Vorschau. Eigene index.html-Dateien bleiben unberührt,
     überschrieben werden nur Dateien mit der Markierung <!-- auto-index -->.
-    Aufruf:  .\Neu-Index.ps1 -Pfad C:\Git\Login -Ordner wp
-    -Pfad = Hauptordner des Pages-Repos, -Ordner = nur diesen Unterordner auflisten (leer = alles)
+    Die Seiten tragen noindex/nofollow, damit Suchmaschinen sie nicht aufnehmen.
+    Aufruf:  .\Neu-Index.ps1 -Pfad C:\Git\Login -Ordner wp, thumbs
+    -Pfad = Hauptordner des Pages-Repos, -Ordner = nur diese Unterordner auflisten (leer = alles)
 #>
 param
 (
     [string]$Pfad = (Get-Location).Path,
-    [string]$Ordner = 'wp',
+    [string[]]$Ordner = @('wp', 'thumbs'),
     [string]$Titel = 'Index of',
     [switch]$OhneVorschau
 )
@@ -38,7 +39,7 @@ function Schreibe-Index([System.IO.DirectoryInfo]$Verz)
     if (-not $rel) { $rel = '/' } elseif (-not $rel.EndsWith('/')) { $rel += '/' }
 
     $zeilen = New-Object System.Collections.Generic.List[string]
-    if ($Verz.FullName -ne $Start) { $zeilen.Add('<tr><td class="i">&#8617;</td><td><a href="../">Übergeordnetes Verzeichnis</a></td><td></td><td></td></tr>') }
+    if ($Starts -notcontains $Verz.FullName) { $zeilen.Add('<tr><td class="i">&#8617;</td><td><a href="../">Übergeordnetes Verzeichnis</a></td><td></td><td></td></tr>') }
 
     $inhalt = Get-ChildItem -LiteralPath $Verz.FullName -Force | Where-Object { $Auslass -notcontains $_.Name -and -not $_.Name.StartsWith('.') }
     foreach ($d in ($inhalt | Where-Object PSIsContainer | Sort-Object Name))
@@ -56,6 +57,7 @@ function Schreibe-Index([System.IO.DirectoryInfo]$Verz)
 <!DOCTYPE html>
 $Marke
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noimageindex, noarchive">
 <title>$Titel $(Html $rel)</title>
 <style>
 body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:2em;background:#fff;color:#222}
@@ -83,6 +85,9 @@ $Wurzel = (Resolve-Path $Pfad).Path.TrimEnd('\', '/')
 $nojekyll = Join-Path $Wurzel '.nojekyll'
 if (-not (Test-Path $nojekyll)) { [System.IO.File]::WriteAllText($nojekyll, '', $Utf8) }   # Jekyll würde Ordner mit _ ausblenden
 
-$Start = if ($Ordner) { (Resolve-Path (Join-Path $Wurzel $Ordner)).Path.TrimEnd('\', '/') } else { $Wurzel }
-$Liste = @(Get-Item -LiteralPath $Start) + @(Get-ChildItem -LiteralPath $Start -Directory -Recurse -Force | Where-Object { $_.FullName -notmatch '[\\/]\.(git|github)([\\/]|$)' })
-foreach ($o in $Liste) { Schreibe-Index $o }
+$Starts = @(if ($Ordner) { foreach ($n in $Ordner) { (Resolve-Path (Join-Path $Wurzel $n.Trim())).Path.TrimEnd('\', '/') } } else { $Wurzel })
+foreach ($s in $Starts)
+{
+    $Liste = @(Get-Item -LiteralPath $s) + @(Get-ChildItem -LiteralPath $s -Directory -Recurse -Force | Where-Object { $_.FullName -notmatch '[\\/]\.(git|github)([\\/]|$)' })
+    foreach ($o in $Liste) { Schreibe-Index $o }
+}

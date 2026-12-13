@@ -1,10 +1,10 @@
-# Ablage: .github/workflows/auto-index.yml  -  erzeugt bei jedem Push nach wp/ die index.html-Dateien neu
+# Ablage: .github/workflows/auto-index.yml  -  erzeugt bei jedem Push nach wp/ oder thumbs/ die index.html-Dateien neu
 name: Auto-Index
 
 on:
   push:
     branches: [ main ]
-    paths: [ 'wp/**', '!wp/**/index.html', '!wp/index.html', 'Neu-Index.ps1' ]
+    paths: [ 'wp/**', 'thumbs/**', '!wp/**/index.html', '!wp/index.html', '!thumbs/**/index.html', '!thumbs/index.html', 'Neu-Index.ps1' ]
   workflow_dispatch:
 
 permissions:
@@ -20,18 +20,18 @@ jobs:
           fetch-depth: 0
       - name: Dateidatum aus dem Git-Verlauf setzen
         run: |
-          git ls-files wp | while read -r f; do
+          git ls-files wp thumbs | while read -r f; do
             touch -d "$(git log -1 --format=%cI -- "$f")" "$f"
           done
       - name: index.html erzeugen
         shell: pwsh
-        run: ./Neu-Index.ps1 -Pfad . -Ordner wp
+        run: ./Neu-Index.ps1 -Pfad . -Ordner wp, thumbs
       - name: Änderungen hochladen
         id: push
         run: |
           git config user.name  "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add -A wp .nojekyll
+          git add -A wp thumbs .nojekyll
           if git diff --cached --quiet; then
             echo "neu=0" >> "$GITHUB_OUTPUT"
           else
