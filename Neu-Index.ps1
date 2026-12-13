@@ -84,5 +84,5 @@ $nojekyll = Join-Path $Wurzel '.nojekyll'
 if (-not (Test-Path $nojekyll)) { [System.IO.File]::WriteAllText($nojekyll, '', $Utf8) }   # Jekyll würde Ordner mit _ ausblenden
 
 $Start = if ($Ordner) { (Resolve-Path (Join-Path $Wurzel $Ordner)).Path.TrimEnd('\', '/') } else { $Wurzel }
-$ordner = @(Get-Item -LiteralPath $Start) + @(Get-ChildItem -LiteralPath $Start -Directory -Recurse -Force | Where-Object { $_.FullName -notmatch '[\\/]\.(git|github)([\\/]|$)' })
-foreach ($o in $ordner) { Schreibe-Index $o }
+$Liste = @(Get-Item -LiteralPath $Start) + @(Get-ChildItem -LiteralPath $Start -Directory -Recurse -Force | Where-Object { $_.FullName -notmatch '[\\/]\.(git|github)([\\/]|$)' })
+foreach ($o in $Liste) { Schreibe-Index $o }
