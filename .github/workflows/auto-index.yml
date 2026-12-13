@@ -1,0 +1,46 @@
+# Ablage: .github/workflows/auto-index.yml  -  erzeugt bei jedem Push nach wp/ die index.html-Dateien neu
+name: Auto-Index
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'wp/**', '!wp/**/index.html', '!wp/index.html', 'Neu-Index.ps1' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Dateidatum aus dem Git-Verlauf setzen
+        run: |
+          git ls-files wp | while read -r f; do
+            touch -d "$(git log -1 --format=%cI -- "$f")" "$f"
+          done
+      - name: index.html erzeugen
+        shell: pwsh
+        run: ./Neu-Index.ps1 -Pfad . -Ordner wp
+      - name: Änderungen hochladen
+        id: push
+        run: |
+          git config user.name  "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A wp .nojekyll
+          if git diff --cached --quiet; then
+            echo "neu=0" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Auto-Index aktualisiert"
+            git push
+            echo "neu=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Pages neu bauen
+        if: steps.push.outputs.neu == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages-Build startet GitHub selbst"
