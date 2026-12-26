@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "iterations": 250000,
   "vault": {
     "iv": "EX6PNIkpc+ZYNtC0",
@@ -10,6 +10,12 @@
       "salt": "f01UwT7fzyhr/ISUQAA0QA==",
       "iv": "0mAQueUoVx1rPZUp",
       "data": "jo7/7xKdUbHROQwAjMocjxOrc/sOkbNMlX8q9HQkyk+sYrK4HYRrO054HTzECZtB"
+    },
+    "146c91129dfad3896b07bd8c47c9e878f6d7b6ae62236f04797117eb82a9d412": {
+      "art": "token",
+      "salt": "1wOot9oZ3Fjc3qHPSszRPw==",
+      "iv": "rSCG5ExW+iF14+qW",
+      "data": "gfq06bN3QLGMsm3x6MaebYQe9u8jXCaYEVKrJvIC9XcxxMRBA3UTBHgbkRHMoUmxjEaQ2j+cH9Bs2SfONVXTVfiD43SDQleINzAcqCaW6W4Osh5loxmAeq8qI559bx5ZbjTEWtIn+tdnSQufhg=="
     }
   }
 }
