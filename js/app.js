@@ -96,11 +96,12 @@ async function userId(name) {
     return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Benutzerpasswort -> Schlüssel des Tresors -> Token
+// Benutzerpasswort -> eigener Token (art "token") oder Schlüssel des gemeinsamen Tresors -> Token
 async function decryptToken(db, entry, password) {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
     const userKey = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(entry.salt), iterations: db.iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(entry.iv) }, userKey, b64(entry.data));
+    if (entry.art === 'token') return new TextDecoder().decode(raw);
     const vaultKey = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(db.vault.iv) }, vaultKey, b64(db.vault.data));
     return new TextDecoder().decode(plain);
